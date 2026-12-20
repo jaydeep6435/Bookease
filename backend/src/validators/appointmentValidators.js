@@ -52,6 +52,17 @@ export const validateCreateAppointment = validationMiddleware((req) => {
   return errors;
 });
 
+export const validateRescheduleAppointment = validationMiddleware((req) => {
+  const { body } = req;
+  const errors = objectErrors(body, 'body', ['startAt']);
+  if (errors.length > 0) {
+    return errors;
+  }
+
+  const error = dateTimeError(body.startAt, 'startAt', { future: true });
+  return error ? [error] : [];
+});
+
 export const validateUpdateAppointment = validationMiddleware((req) => {
   const { body } = req;
   const fields = ['status', 'notes'];
