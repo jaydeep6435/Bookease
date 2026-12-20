@@ -1,6 +1,27 @@
-# React + Vite
+# BookEase Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## API configuration
+
+The API client uses `http://localhost:5000/api/v1` by default. To point it at
+another backend, copy `.env.example` to `.env` and set `VITE_API_BASE_URL` to
+the API root URL.
+
+Authentication tokens are kept in browser `sessionStorage`. A `401` response
+clears the token and current-user state; logout is client-side because the
+backend does not expose a logout endpoint.
+
+## Checks
+
+Run `npm test`, `npm run lint`, and `npm run build` from this directory.
+
+## Components
+
+The component library is organized under `src/components/common`,
+`src/components/layout`, and `src/components/booking`. Tailwind CSS is enabled
+through the Vite plugin, with Lucide icons and React Router used by the layout
+and route guards.
+
+The app is built with React and Vite.
 
 Currently, two official plugins are available:
 
