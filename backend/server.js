@@ -1,5 +1,9 @@
 import app from './src/app.js';
-import { connectDB, disconnectDB } from './src/config/db.js';
+import {
+  connectDB,
+  disconnectDB,
+  formatMongoConnectionError,
+} from './src/config/db.js';
 import { env } from './src/config/env.js';
 
 const startServer = async () => {
@@ -30,7 +34,11 @@ const startServer = async () => {
   process.once('SIGTERM', shutdown);
 };
 
-startServer().catch(() => {
-  console.error('BookEase API startup failed.');
+startServer().catch((error) => {
+  if (env.NODE_ENV === 'development' && error?.cause) {
+    console.error(formatMongoConnectionError(error));
+  } else {
+    console.error('BookEase API startup failed.');
+  }
   process.exitCode = 1;
 });

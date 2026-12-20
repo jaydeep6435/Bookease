@@ -13,15 +13,17 @@ const testEnvironment = {
   JWT_SECRET: 'test-secret-with-more-than-thirty-two-bytes',
   NODE_ENV: 'production',
   PORT: '5000',
+  DNS_SERVERS: '',
 };
 
-function loadProductionConfig(overrides = {}) {
+function loadConfig(overrides = {}) {
   const environment = { ...testEnvironment, ...overrides };
   const script = `
     import { env } from ${JSON.stringify(envModuleUrl)};
     process.stdout.write(JSON.stringify({
       nodeEnv: env.NODE_ENV,
       origins: env.CORS_ORIGINS,
+      dnsServers: env.DNS_SERVERS,
     }));
   `;
 
@@ -34,7 +36,7 @@ function loadProductionConfig(overrides = {}) {
 
 describe('production environment configuration', () => {
   it('accepts explicit HTTPS origins and exports normalized values', () => {
-    const result = loadProductionConfig({
+    const result = loadConfig({
       CORS_ORIGINS: 'https://bookease.example, https://admin.bookease.example/',
     });
 
@@ -45,11 +47,12 @@ describe('production environment configuration', () => {
         'https://bookease.example',
         'https://admin.bookease.example',
       ],
+      dnsServers: [],
     });
   });
 
   it('requires explicit CORS origins in production', () => {
-    const result = loadProductionConfig({ CORS_ORIGINS: '' });
+    const result = loadConfig({ CORS_ORIGINS: '' });
 
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain(
@@ -58,7 +61,7 @@ describe('production environment configuration', () => {
   });
 
   it('rejects insecure production origins and short JWT secrets', () => {
-    const insecureOrigin = loadProductionConfig({
+    const insecureOrigin = loadConfig({
       CORS_ORIGINS: 'http://bookease.example',
     });
     expect(insecureOrigin.status).not.toBe(0);
@@ -66,7 +69,7 @@ describe('production environment configuration', () => {
       'production origins must use HTTPS.',
     );
 
-    const shortSecret = loadProductionConfig({
+    const shortSecret = loadConfig({
       CORS_ORIGINS: 'https://bookease.example',
       JWT_SECRET: 'too-short',
     });
@@ -74,5 +77,34 @@ describe('production environment configuration', () => {
     expect(shortSecret.stderr).toContain(
       'production secrets must be at least 32 bytes.',
     );
+  });
+
+  it('accepts comma-separated IPv4 and IPv6 DNS server addresses', () => {
+    const result = loadConfig({
+      NODE_ENV: 'development',
+      CORS_ORIGINS: 'http://localhost:5173',
+      DNS_SERVERS: '8.8.8.8, 2001:4860:4860::8888',
+    });
+
+    expect(result.status).toBe(0);
+    expect(JSON.parse(result.stdout).dnsServers).toEqual([
+      '8.8.8.8',
+      '2001:4860:4860::8888',
+    ]);
+  });
+
+  it('rejects invalid DNS server values without echoing them', () => {
+    const invalidValue = 'not-a-dns-server';
+    const result = loadConfig({
+      NODE_ENV: 'development',
+      CORS_ORIGINS: 'http://localhost:5173',
+      DNS_SERVERS: invalidValue,
+    });
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain(
+      'Invalid DNS_SERVERS: provide comma-separated IPv4 or IPv6 addresses.',
+    );
+    expect(result.stderr).not.toContain(invalidValue);
   });
 });

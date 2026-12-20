@@ -1,4 +1,5 @@
 import dotenv from 'dotenv';
+import { isIP } from 'node:net';
 import { fileURLToPath } from 'node:url';
 
 dotenv.config({ path: fileURLToPath(new URL('../../.env', import.meta.url)) });
@@ -11,10 +12,20 @@ const missingVariables = requiredVariables.filter((name) => {
 
 const nodeEnv = process.env.NODE_ENV || 'development';
 const configuredCorsOrigins = process.env.CORS_ORIGINS?.trim();
+const configuredDnsServers = process.env.DNS_SERVERS?.trim();
 const defaultCorsOrigins = [
   'http://localhost:5173',
   'http://127.0.0.1:5173',
 ];
+const DNS_SERVERS = configuredDnsServers
+  ? configuredDnsServers.split(',').map((server) => server.trim())
+  : [];
+
+if (DNS_SERVERS.some((server) => isIP(server) === 0)) {
+  throw new Error(
+    'Invalid DNS_SERVERS: provide comma-separated IPv4 or IPv6 addresses.',
+  );
+}
 
 if (missingVariables.length > 0) {
   throw new Error(
@@ -91,6 +102,7 @@ export const env = {
   PORT: port,
   JWT_SECRET: process.env.JWT_SECRET,
   CORS_ORIGINS,
+  DNS_SERVERS,
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '1d',
   NODE_ENV: nodeEnv,
 };

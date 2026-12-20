@@ -39,21 +39,39 @@ npm run build
 npm run dev
 ```
 
+## Creating the first admin (Windows PowerShell)
+
+From the repository root, run:
+
+```powershell
+Set-Location .\backend
+npm run create-admin
+```
+
+The script first connects to MongoDB, then prompts for the admin name and email.
+Enter the password twice; password characters are masked and are not passed as
+command-line arguments. The script refuses to run if an admin already exists or
+if the email belongs to any existing account. It creates the user through the
+existing Mongoose save hook, which hashes the password, then reads the record
+back and verifies the password hash. No public admin-registration endpoint is
+provided.
+
+To sign in, open `http://localhost:5173/login` and use the admin email and
+password. A successful admin login takes you to
+`http://localhost:5173/admin`; the admin routes require the authenticated
+account to have the `admin` role.
+
 ## Operational requirements and limitations
 
 - **MongoDB transactions:** Booking and rescheduling run inside MongoDB
   transactions to coordinate availability checks and prevent overlapping
   appointments. MongoDB must be a replica set or sharded cluster; a standalone
   `mongod` cannot provide the required transaction support, and the API returns
-  `503` for that case. The sample URI uses a local `rs0` replica set; initialize
-  a single-node replica set for local development or use a transaction-capable
-  hosted MongoDB deployment.
-- **Admin provisioning:** Public registration always creates a customer, and
-  there is no admin seed command or public role-elevation endpoint. A trusted
-  operator must provision the initial admin out of band. For a local
-  development database, register the account first, then use an authorized
-  MongoDB shell to set that account's `users.role` to `admin`. Do not expose
-  database credentials or add admin role selection to public registration.
+  `503` for that case. Use a transaction-capable local replica set or hosted
+  MongoDB deployment.
+- **Admin provisioning:** Public registration always creates a customer. Use
+  the one-time PowerShell workflow above to provision the initial admin; it
+  refuses to overwrite an existing account or create another admin.
 - **Admin listings:** The current service list includes active services only;
   the schedule list includes available schedules only. Deactivated records are
   hidden, and the API has no reactivation workflow.
