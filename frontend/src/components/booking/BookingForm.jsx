@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { CalendarDays, CheckCircle2 } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { schedulesService } from '../../api/schedulesService.js'
 import { useAuth } from '../../hooks/useAuth.js'
 import { Alert } from '../common/Alert.jsx'
@@ -136,7 +137,11 @@ export function BookingForm({
       {!isAuthenticated ? (
         <Alert title="Sign in required" variant="info">
           You can explore available times, but you need to sign in before
-          confirming a booking.
+          confirming a booking.{' '}
+          <Link className="font-semibold underline" to="/login">
+            Sign in to continue
+          </Link>
+          .
         </Alert>
       ) : null}
 

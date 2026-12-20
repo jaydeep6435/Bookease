@@ -31,6 +31,7 @@ export function AppointmentList({
   isLoading = false,
   onCancel,
   onReschedule,
+  showCustomer = false,
 }) {
   if (isLoading) {
     return (
@@ -104,6 +105,14 @@ export function AppointmentList({
                     {appointment.notes ? (
                       <p className="mt-2 line-clamp-2 text-xs leading-5 text-slate-500">
                         {appointment.notes}
+                      </p>
+                    ) : null}
+                    {showCustomer ? (
+                      <p className="mt-2 break-all text-xs text-slate-500">
+                        Customer reference:{' '}
+                        {typeof appointment.customer === 'object'
+                          ? appointment.customer?._id ?? appointment.customer?.id
+                          : appointment.customer ?? 'Unavailable'}
                       </p>
                     ) : null}
                   </div>

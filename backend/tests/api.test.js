@@ -49,6 +49,43 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
+describe('CORS policy', () => {
+  it('allows the configured local frontend to preflight bearer API requests', async () => {
+    const response = await request(app)
+      .options('/api/v1/appointments')
+      .set('Origin', 'http://localhost:5173')
+      .set('Access-Control-Request-Method', 'POST')
+      .set(
+        'Access-Control-Request-Headers',
+        'authorization,content-type',
+      )
+      .expect(204);
+
+    expect(response.headers['access-control-allow-origin']).toBe(
+      'http://localhost:5173',
+    );
+    expect(response.headers['access-control-allow-methods']).toContain('POST');
+    expect(response.headers['access-control-allow-headers']).toContain(
+      'Authorization',
+    );
+    expect(response.headers['access-control-allow-headers']).toContain(
+      'Content-Type',
+    );
+  });
+
+  it('rejects unconfigured origins without reflecting them', async () => {
+    const response = await request(app)
+      .get('/api/v1/services')
+      .set('Origin', 'https://untrusted.example')
+      .expect(403);
+
+    expect(response.body.message).toBe(
+      'Origin is not allowed by the CORS policy.',
+    );
+    expect(response.headers['access-control-allow-origin']).toBeUndefined();
+  });
+});
+
 describe('authentication and profile API workflows', () => {
   it('registers a customer, returns a verifiable token, and serves both current-user routes', async () => {
     const user = documentFor(userId, {

@@ -1,4 +1,6 @@
 import express from 'express';
+import cors from 'cors';
+import { env } from './config/env.js';
 import { AppError } from './utils/AppError.js';
 import { errorMiddleware } from './middleware/errorMiddleware.js';
 import appointmentRoutes from './routes/appointmentRoutes.js';
@@ -9,6 +11,22 @@ import userRoutes from './routes/userRoutes.js';
 
 const app = express();
 
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || env.CORS_ORIGINS.includes(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(
+        new AppError('Origin is not allowed by the CORS policy.', 403),
+      );
+    },
+    methods: ['GET', 'HEAD', 'POST', 'PATCH', 'DELETE'],
+    allowedHeaders: ['Authorization', 'Content-Type'],
+    maxAge: 600,
+  }),
+);
 app.use(express.json({ limit: '100kb' }));
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/users', userRoutes);

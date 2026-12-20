@@ -1,30 +1,56 @@
 import { useEffect, useRef } from 'react'
 import { X } from 'lucide-react'
+import { NavLink } from 'react-router-dom'
 import { Button } from '../common/Button.jsx'
 
 const defaultItems = [
-  { href: '#services', label: 'Explore services' },
-  { href: '#appointments', label: 'Appointments' },
+  { to: '/dashboard', label: 'Dashboard' },
+  { to: '/services', label: 'Explore services' },
+  { to: '/appointments', label: 'Appointments' },
 ]
 
 function NavigationItems({ items, onNavigate }) {
   return (
     <nav aria-label="Sidebar navigation" className="grid gap-1">
-      {items.map(({ href, icon: Icon, label }) => (
-        <a
-          className="group flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-sm font-semibold text-slate-600 transition hover:bg-indigo-50 hover:text-indigo-700 focus-visible:outline-indigo-600"
-          href={href}
-          key={href}
-          onClick={onNavigate}
-        >
-          {Icon ? (
-            <Icon
-              aria-hidden="true"
-              className="size-[18px] shrink-0 text-slate-400 transition group-hover:text-indigo-600"
-            />
-          ) : null}
-          {label}
-        </a>
+      {items.map(({ href, to, end, icon: Icon, label }) => (
+        to ? (
+          <NavLink
+            className={({ isActive }) =>
+              `group flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-sm font-semibold transition focus-visible:outline-indigo-600 ${
+                isActive
+                  ? 'bg-indigo-50 text-indigo-700'
+                  : 'text-slate-600 hover:bg-indigo-50 hover:text-indigo-700'
+              }`
+            }
+            end={end}
+            key={to}
+            onClick={onNavigate}
+            to={to}
+          >
+            {Icon ? (
+              <Icon
+                aria-hidden="true"
+                className="size-[18px] shrink-0 text-slate-400 transition group-hover:text-indigo-600"
+              />
+            ) : null}
+            {label}
+          </NavLink>
+        ) : (
+          <a
+            className="group flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-sm font-semibold text-slate-600 transition hover:bg-indigo-50 hover:text-indigo-700 focus-visible:outline-indigo-600"
+            href={href}
+            key={href}
+            onClick={onNavigate}
+          >
+            {Icon ? (
+              <Icon
+                aria-hidden="true"
+                className="size-[18px] shrink-0 text-slate-400 transition group-hover:text-indigo-600"
+              />
+            ) : null}
+            {label}
+          </a>
+        )
       ))}
     </nav>
   )

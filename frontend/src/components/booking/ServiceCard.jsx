@@ -1,4 +1,5 @@
 import { ArrowUpRight, Clock3, Sparkles } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { Badge } from '../common/Badge.jsx'
 import { Button } from '../common/Button.jsx'
 import { Card } from '../common/Card.jsx'
@@ -23,6 +24,7 @@ function formatPrice(price) {
 }
 
 export function ServiceCard({
+  detailsTo,
   isBookingDisabled = false,
   onBook,
   service,
@@ -64,14 +66,24 @@ export function ServiceCard({
             {formatDuration(service.duration)}
           </span>
         </div>
-        <Button
-          className="mt-4 w-full"
-          disabled={isBookingDisabled}
-          onClick={() => onBook?.(service)}
-          rightIcon={ArrowUpRight}
-        >
-          Choose a time
-        </Button>
+        <div className={`mt-4 grid gap-2 ${detailsTo ? 'grid-cols-2' : ''}`}>
+          {detailsTo ? (
+            <Link
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+              to={detailsTo}
+            >
+              Details
+            </Link>
+          ) : null}
+          <Button
+            className="w-full"
+            disabled={isBookingDisabled}
+            onClick={() => onBook?.(service)}
+            rightIcon={ArrowUpRight}
+          >
+            Choose a time
+          </Button>
+        </div>
       </div>
     </Card>
   )

@@ -9,11 +9,74 @@ const missingVariables = requiredVariables.filter((name) => {
   return typeof value !== 'string' || value.trim() === '';
 });
 
+const nodeEnv = process.env.NODE_ENV || 'development';
+const configuredCorsOrigins = process.env.CORS_ORIGINS?.trim();
+const defaultCorsOrigins = [
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+];
+
 if (missingVariables.length > 0) {
   throw new Error(
     `Missing required environment variable(s): ${missingVariables.join(', ')}. ` +
       'Set them in backend/.env or your deployment environment.',
   );
+}
+
+if (nodeEnv === 'production' && !configuredCorsOrigins) {
+  throw new Error(
+    'Missing required environment variable: CORS_ORIGINS. ' +
+      'Set the exact HTTPS frontend origin(s) in your deployment environment.',
+  );
+}
+
+if (
+  nodeEnv === 'production' &&
+  Buffer.byteLength(process.env.JWT_SECRET.trim(), 'utf8') < 32
+) {
+  throw new Error(
+    'Invalid JWT_SECRET: production secrets must be at least 32 bytes.',
+  );
+}
+
+const corsOriginValues = configuredCorsOrigins
+  ? configuredCorsOrigins.split(',').map((origin) => origin.trim())
+  : defaultCorsOrigins;
+
+const CORS_ORIGINS = corsOriginValues.map((origin) => {
+  let parsedOrigin;
+
+  try {
+    parsedOrigin = new URL(origin);
+  } catch {
+    throw new Error(
+      'Invalid CORS_ORIGINS: provide comma-separated HTTP(S) origins without paths.',
+    );
+  }
+
+  if (
+    !['http:', 'https:'].includes(parsedOrigin.protocol) ||
+    parsedOrigin.username ||
+    parsedOrigin.password ||
+    parsedOrigin.pathname !== '/' ||
+    parsedOrigin.search ||
+    parsedOrigin.hash ||
+    !origin
+  ) {
+    throw new Error(
+      'Invalid CORS_ORIGINS: provide comma-separated HTTP(S) origins without paths.',
+    );
+  }
+
+  if (nodeEnv === 'production' && parsedOrigin.protocol !== 'https:') {
+    throw new Error('Invalid CORS_ORIGINS: production origins must use HTTPS.');
+  }
+
+  return parsedOrigin.origin;
+});
+
+if (new Set(CORS_ORIGINS).size !== CORS_ORIGINS.length) {
+  throw new Error('Invalid CORS_ORIGINS: duplicate origins are not allowed.');
 }
 
 const portValue = process.env.PORT || '5000';
@@ -27,12 +90,13 @@ export const env = {
   MONGO_URI: process.env.MONGO_URI.trim(),
   PORT: port,
   JWT_SECRET: process.env.JWT_SECRET,
+  CORS_ORIGINS,
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '1d',
-  NODE_ENV: process.env.NODE_ENV || 'development',
+  NODE_ENV: nodeEnv,
 };
 
 export default {
-  isTest: env.NODE_ENV === 'test',
-  isDevelopment: env.NODE_ENV === 'development',
-  isProduction: env.NODE_ENV === 'production',
+  isTest: nodeEnv === 'test',
+  isDevelopment: nodeEnv === 'development',
+  isProduction: nodeEnv === 'production',
 };

@@ -48,6 +48,61 @@ test('service listing uses the API contract and returns items with pagination', 
   assert.deepEqual(result, { items, pagination })
 })
 
+test('registration and current-user calls use the backend auth routes', async () => {
+  const requests = []
+  apiClient.defaults.adapter = async (config) => {
+    requests.push({
+      method: config.method,
+      url: config.url,
+      authorization: config.headers.get('Authorization'),
+      data: config.data ? JSON.parse(config.data) : undefined,
+    })
+    return {
+      config,
+      data: {
+        success: true,
+        data:
+          config.url === '/auth/register'
+            ? {
+                user: { _id: 'user-1', role: 'customer' },
+                token: 'registration.test.token',
+              }
+            : { _id: 'user-1', role: 'customer' },
+      },
+      headers: {},
+      status: 201,
+      statusText: 'Created',
+    }
+  }
+
+  await authService.register({
+    name: 'Taylor Customer',
+    email: 'taylor@example.com',
+    password: 'valid-customer-password',
+  })
+  const user = await authService.getCurrentUser()
+
+  assert.equal(user._id, 'user-1')
+  assert.deepEqual(requests, [
+    {
+      method: 'post',
+      url: '/auth/register',
+      authorization: undefined,
+      data: {
+        name: 'Taylor Customer',
+        email: 'taylor@example.com',
+        password: 'valid-customer-password',
+      },
+    },
+    {
+      method: 'get',
+      url: '/auth/me',
+      authorization: 'Bearer registration.test.token',
+      data: undefined,
+    },
+  ])
+})
+
 test('login stores the token and protected requests attach it as a bearer token', async () => {
   const user = { _id: 'user-1', role: 'customer' }
   respondWith({ user, token: 'test.jwt.token' })
@@ -190,6 +245,66 @@ test('schedule and appointment actions use only the implemented API routes', asy
   assert.deepEqual(requests, [
     { method: 'post', url: '/schedules' },
     { method: 'patch', url: '/schedules/schedule-1' },
+    { method: 'patch', url: '/appointments/appointment-1/cancel' },
+    { method: 'patch', url: '/appointments/appointment-1/reschedule' },
+  ])
+})
+
+test('all service, schedule, and appointment methods use their implemented routes', async () => {
+  const requests = []
+  apiClient.defaults.adapter = async (config) => {
+    requests.push({ method: config.method, url: config.url })
+    const isList =
+      config.method === 'get' &&
+      ['/services', '/schedules', '/appointments'].includes(config.url)
+
+    return {
+      config,
+      data: {
+        success: true,
+        data: isList
+          ? { items: [], pagination: { page: 1, totalPages: 0 } }
+          : { _id: 'record-1' },
+      },
+      headers: {},
+      status: 200,
+      statusText: 'OK',
+    }
+  }
+
+  await servicesService.list()
+  await servicesService.getById('service-1')
+  await servicesService.create({ name: 'Consultation' })
+  await servicesService.update('service-1', { price: 25 })
+  await servicesService.remove('service-1')
+  await schedulesService.list()
+  await schedulesService.create({ availableDays: ['monday'] })
+  await schedulesService.update('schedule-1', { isAvailable: false })
+  await schedulesService.remove('schedule-1')
+  await appointmentsService.list()
+  await appointmentsService.getById('appointment-1')
+  await appointmentsService.create({
+    serviceId: 'service-1',
+    startAt: '2026-12-22T10:00:00.000Z',
+  })
+  await appointmentsService.cancel('appointment-1')
+  await appointmentsService.reschedule('appointment-1', {
+    startAt: '2026-12-23T10:00:00.000Z',
+  })
+
+  assert.deepEqual(requests, [
+    { method: 'get', url: '/services' },
+    { method: 'get', url: '/services/service-1' },
+    { method: 'post', url: '/services' },
+    { method: 'patch', url: '/services/service-1' },
+    { method: 'delete', url: '/services/service-1' },
+    { method: 'get', url: '/schedules' },
+    { method: 'post', url: '/schedules' },
+    { method: 'patch', url: '/schedules/schedule-1' },
+    { method: 'delete', url: '/schedules/schedule-1' },
+    { method: 'get', url: '/appointments' },
+    { method: 'get', url: '/appointments/appointment-1' },
+    { method: 'post', url: '/appointments' },
     { method: 'patch', url: '/appointments/appointment-1/cancel' },
     { method: 'patch', url: '/appointments/appointment-1/reschedule' },
   ])

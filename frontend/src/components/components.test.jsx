@@ -258,7 +258,11 @@ describe('route guards', () => {
 
   it('closes the mobile sidebar when Escape is pressed', () => {
     const onClose = vi.fn()
-    render(<Sidebar isOpen onClose={onClose} />)
+    render(
+      <MemoryRouter>
+        <Sidebar isOpen onClose={onClose} />
+      </MemoryRouter>,
+    )
 
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(onClose).toHaveBeenCalledTimes(1)
